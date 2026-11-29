@@ -1,34 +1,43 @@
 @property --p{syntax:'<number>';inherits:true;initial-value:0}
-:root{--wood:#24150d;--gold:#d9b36a;--cream:#f4ead8;--brown:#3e2216}
-/* Size JS ke bina bhi kaam kare (GitHub Pages safe) */
-:root{--w:min(100vw,calc(100dvh*9/16));--h:calc(var(--w)*16/9)}
+:root{
+  --gold:#d9b36a;
+  /* 9:16 card, screen me full fit */
+  --w:min(100vw,calc(100dvh*9/16));
+  --h:calc(var(--w)*16/9);
+}
 @supports not (height:100dvh){:root{--w:min(100vw,calc(100vh*9/16))}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 40%,#3c2a1f,#1e150f);overflow:hidden;font-family:Georgia,'Times New Roman',serif}
-body{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#3c2a1f,#1e150f)}
 #app{height:100%;width:100%;display:flex;align-items:center;justify-content:center}
-.view{display:none;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%}
-.view.on{display:flex;animation:in .5s ease}
-@keyframes in{from{opacity:0}to{opacity:1}}
-.stage{position:relative;width:var(--w);height:var(--h);flex:none}
-#home .stage{background:#e9dcc3 url(images/home.jpg) center/100% 100% no-repeat;border-radius:2px;box-shadow:0 10px 40px #000a}
+.view{display:none;height:100%;width:100%;align-items:center;justify-content:center}
+.view.on{display:flex;animation:fade .5s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.stage{position:relative;width:var(--w);height:var(--h);flex:none;overflow:hidden;background:#e9dcc3;box-shadow:0 10px 40px #000a}
+
+/* image ko 9:16 me crop (screenshot ki kaali patti hatane ke liye) */
+.pg{position:absolute;inset:0;overflow:hidden;background:#e9dcc3}
+.pg img{position:absolute;left:0;width:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+
+/* home buttons */
 .pill{position:absolute;left:12.1%;width:75.8%;height:9.51%;border:0;border-radius:999px;background:transparent;cursor:pointer;transition:transform .2s,background .2s,box-shadow .2s}
 .pill:hover{background:rgba(255,215,140,.10);box-shadow:0 0 22px rgba(217,179,106,.55)}
 .pill:active{transform:scale(.97);background:rgba(255,215,140,.22)}
 .pill:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-/* book */
-#book .stage{perspective:2600px;box-shadow:0 10px 40px #000a;background:#e9dcc3;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+
+/* flipbook */
+#book .stage{overflow:visible;perspective:2600px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #book .stage::after{content:"";position:absolute;inset:0 auto 0 0;width:7%;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent);pointer-events:none;z-index:999}
 .leaf{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;transform:rotateY(calc(var(--p)*-180deg));transition:--p 1.5s cubic-bezier(.5,.08,.25,1)}
 .leaf.drag{transition:none}
 .face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#e9dcc3}
-.face img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
 .back{transform:rotateY(180deg)}
-.back img{transform:scaleX(-1);filter:brightness(.62) sepia(.45) contrast(.9)}
+.back .pg img{transform:scaleX(-1);filter:brightness(.62) sepia(.45) contrast(.9)}
 .shade{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(90deg,#000,rgba(0,0,0,.15))}
 .back .shade{background:linear-gradient(270deg,#000,rgba(0,0,0,.15))}
 @supports (opacity:calc(sin(1)*1)){.shade{opacity:calc(sin(var(--p)*3.14159)*.55)}}
-#bExit{position:absolute;z-index:2000;top:1.2%;right:2.5%;display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;color:#f4ead8;background:rgba(32,18,11,.5);border:1px solid rgba(217,179,106,.65);border-radius:50%;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 0 0 1px rgba(217,179,106,.25);transition:background .2s,transform .15s}
+
+/* exit icon */
+#bExit{position:absolute;z-index:2000;top:1.2%;right:2.5%;display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;background:rgba(32,18,11,.5);border:1px solid rgba(217,179,106,.65);border-radius:50%;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.35);transition:background .2s,transform .15s}
 #bExit svg{width:13px;height:13px;stroke:#d9b36a;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #bExit:hover{background:rgba(62,34,22,.95)}
 #bExit:active{transform:scale(.95)}
