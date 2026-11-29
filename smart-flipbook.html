@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Smart Flipbook — New File Test</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --surface: #14171f;
+      --ink: #f7f4ed;
+      --muted: #b5b0a5;
+      --gold: #d4af37;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .stage {
+      width: min(100vw - 24px, 420px);
+      aspect-ratio: 9 / 16;
+      max-height: 86dvh;
+      perspective: 1800px;
+      position: relative;
+    }
+
+    .book {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      overflow: hidden;
+      background: var(--surface);
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      will-change: transform, opacity;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page.flipped {
+      transform: rotateY(-165deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .media {
+      position: relative;
+      width: 100%;
+      height: 65%;
+      background: #1a1e28;
+      overflow: hidden;
+    }
+
+    .media img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Stage 1: Instant low-res/blurred placeholder */
+    .stage-tiny {
+      filter: blur(14px) scale(1.06);
+      opacity: 1;
+      transition: opacity 0.45s ease;
+      z-index: 1;
+    }
+
+    /* Stage 2: Original heavy image fades in once decoded */
+    .stage-hd {
+      opacity: 0;
+      transition: opacity 0.55s ease;
+      z-index: 2;
+    }
+
+    .media.hd-ready .stage-hd {
+      opacity: 1;
+    }
+
+    .media.hd-ready .stage-tiny {
+      opacity: 0;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 3;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(11, 12, 16, 0.72);
+      color: var(--gold);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      backdrop-filter: blur(6px);
+    }
+
+    .body-box {
+      flex: 1;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(20, 23, 31, 0.96), #0e1015);
+    }
+
+    .tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      margin-bottom: 5px;
+    }
+
+    .name {
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .note {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .rate {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .nav {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    button {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .counter {
+      font-size: 12.5px;
+      color: var(--muted);
+      min-width: 70px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="book" id="book"></div>
+  </div>
+
+  <div class="nav">
+    <button id="prevBtn" type="button">Prev</button>
+    <div class="counter" id="counter">1 / 1</div>
+    <button id="nextBtn" type="button">Next</button>
+  </div>
+
+  <script>
+    // Yahan apne EXISTING image paths/names bina rename kiye daalein (`hd` mein).
+    // `tiny` mein aap koi chhota placeholder / data-URI ya fast preview link rakh sakte hain.
+    const SAMPLE_ITEMS = [
+      {
+        tag: "Signature Dish",
+        name: "Dish One",
+        note: "Existing image path kept unchanged in `hd`.",
+        price: "₹490",
+        tiny: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='60'%3E%3Crect width='40' height='60' fill='%23232734'/%3E%3C/svg%3E",
+        hd: "./images/item1.jpg"
+      },
+      {
+        tag: "House Special",
+        name: "Dish Two",
+        note: "Loads smoothly when this page becomes active or next.",
+        price: "₹560",
+        tiny: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='60'%3E%3Crect width='40' height='60' fill='%231f2430'/%3E%3C/svg%3E",
+        hd: "./images/item2.jpg"
+      },
+      {
+        tag: "Chef Selection",
+        name: "Dish Three",
+        note: "Distant pages stay out of active DOM until needed.",
+        price: "₹620",
+        tiny: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='60'%3E%3Crect width='40' height='60' fill='%2326221c'/%3E%3C/svg%3E",
+        hd: "./images/item3.jpg"
+      }
+    ];
+
+    const bookEl = document.getElementById("book");
+    const stageEl = document.getElementById("stage");
+    const counterEl = document.getElementById("counter");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    let current = 0;
+    const upgraded = new Set();
+    const nodes = new Map();
+
+    async function loadHD(idx, mediaEl, pillEl) {
+      const item = SAMPLE_ITEMS[idx];
+      if (!item || !mediaEl) return;
+
+      if (upgraded.has(idx)) {
+        mediaEl.classList.add("hd-ready");
+        if (pillEl) pillEl.textContent = "HD READY";
+        return;
+      }
+
+      const hdImg = new Image();
+      hdImg.className = "stage-hd";
+      hdImg.alt = item.name;
+      hdImg.decoding = "async";
+      hdImg.src = item.hd;
+
+      try {
+        await hdImg.decode();
+        if (!mediaEl.querySelector(".stage-hd")) {
+          mediaEl.appendChild(hdImg);
+        }
+        requestAnimationFrame(() => {
+          mediaEl.classList.add("hd-ready");
+          upgraded.add(idx);
+          if (pillEl) pillEl.textContent = "HD READY";
+        });
+      } catch (_) {
+        if (!mediaEl.querySelector(".stage-hd")) {
+          mediaEl.appendChild(hdImg);
+        }
+        mediaEl.classList.add("hd-ready");
+      }
+    }
+
+    function buildPage(idx) {
+      const item = SAMPLE_ITEMS[idx];
+      const page = document.createElement("article");
+      page.className = "page";
+      page.style.zIndex = SAMPLE_ITEMS.length - idx;
+
+      const media = document.createElement("div");
+      media.className = "media";
+
+      const pill = document.createElement("span");
+      pill.className = "status-pill";
+      pill.textContent = "INSTANT";
+
+      const tiny = document.createElement("img");
+      tiny.className = "stage-tiny";
+      tiny.src = item.tiny;
+      tiny.alt = item.name;
+      tiny.loading = "eager";
+
+      media.appendChild(pill);
+      media.appendChild(tiny);
+
+      const body = document.createElement("div");
+      body.className = "body-box";
+      body.innerHTML = `
+        <div>
+          <div class="tag">${item.tag}</div>
+          <h2 class="name">${item.name}</h2>
+          <p class="note">${item.note}</p>
+        </div>
+        <div class="meta">
+          <span>Swipe or Tap Next</span>
+          <span class="rate">${item.price}</span>
+        </div>
+      `;
+
+      page.appendChild(media);
+      page.appendChild(body);
+
+      if (idx === current || idx === current + 1) {
+        loadHD(idx, media, pill);
+      }
+
+      return page;
+    }
+
+    function syncWindow() {
+      const windowSet = new Set(
+        [current - 1, current, current + 1].filter((i) => i >= 0 && i < SAMPLE_ITEMS.length)
+      );
+
+      for (const [idx, el] of nodes.entries()) {
+        if (!windowSet.has(idx)) {
+          el.remove();
+          nodes.delete(idx);
+        }
+      }
+
+      windowSet.forEach((idx) => {
+        let el = nodes.get(idx);
+        if (!el) {
+          el = buildPage(idx);
+          bookEl.appendChild(el);
+          nodes.set(idx, el);
+        }
+
+        if (idx < current) {
+          el.classList.add("flipped");
+        } else {
+          el.classList.remove("flipped");
+        }
+
+        const media = el.querySelector(".media");
+        const pill = el.querySelector(".status-pill");
+        if (idx === current || idx === current + 1) {
+          loadHD(idx, media, pill);
+        }
+      });
+
+      counterEl.textContent = `${current + 1} / ${SAMPLE_ITEMS.length}`;
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (current < SAMPLE_ITEMS.length - 1) {
+        current += 1;
+        syncWindow();
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (current > 0) {
+        current -= 1;
+        syncWindow();
+      }
+    });
+
+    let startX = 0;
+    stageEl.addEventListener("touchstart", (e) => {
+      startX = e.changedTouches[0].clientX;
+    }, { passive: true });
+
+    stageEl.addEventListener("touchend", (e) => {
+      const endX = e.changedTouches[0].clientX;
+      if (startX - endX > 45) nextBtn.click();
+      if (endX - startX > 45) prevBtn.click();
+    }, { passive: true });
+
+    syncWindow();
+  </script>
+</body>
+</html>
