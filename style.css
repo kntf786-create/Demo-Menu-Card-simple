@@ -1,5 +1,8 @@
 @property --p{syntax:'<number>';inherits:true;initial-value:0}
 :root{--wood:#24150d;--gold:#d9b36a;--cream:#f4ead8;--brown:#3e2216}
+/* Size JS ke bina bhi kaam kare (GitHub Pages safe) */
+:root{--w:min(100vw,calc(100dvh*9/16));--h:calc(var(--w)*16/9)}
+@supports not (height:100dvh){:root{--w:min(100vw,calc(100vh*9/16))}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 40%,#3c2a1f,#1e150f);overflow:hidden;font-family:Georgia,'Times New Roman',serif}
 body{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
@@ -8,7 +11,7 @@ body{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 .view.on{display:flex;animation:in .5s ease}
 @keyframes in{from{opacity:0}to{opacity:1}}
 .stage{position:relative;width:var(--w);height:var(--h);flex:none}
-#home .stage{background:#e9dcc3 center/100% 100% no-repeat;border-radius:2px;box-shadow:0 10px 40px #000a}
+#home .stage{background:#e9dcc3 url(images/home.jpg) center/100% 100% no-repeat;border-radius:2px;box-shadow:0 10px 40px #000a}
 .pill{position:absolute;left:12.1%;width:75.8%;height:9.51%;border:0;border-radius:999px;background:transparent;cursor:pointer;transition:transform .2s,background .2s,box-shadow .2s}
 .pill:hover{background:rgba(255,215,140,.10);box-shadow:0 0 22px rgba(217,179,106,.55)}
 .pill:active{transform:scale(.97);background:rgba(255,215,140,.22)}
